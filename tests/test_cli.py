@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from phykit.cli import main
@@ -74,3 +76,56 @@ def test_plot_cli_missing_argument(capsys):
 def test_plot_cli_invalid_value(capsys):
     assert main(["plot", "--kind", "projectile", "--v0", "20", "--angle", "120"]) == 2
     assert "参数错误" in capsys.readouterr().err
+def _json_line(capsys):
+    out = capsys.readouterr().out
+    return json.loads(out)
+
+
+def test_plot_json_prints_the_svg_as_the_result(capsys):
+    assert main(["plot", "--kind", "sine", "--amplitude", "2", "--frequency", "1", "--json"]) == 0
+    payload = _json_line(capsys)
+    assert payload["command"] == "plot"
+    assert payload["result"]["svg"].startswith("<svg")
+
+
+def test_json_output_is_one_parseable_line(capsys):
+    assert main(["ohm", "--voltage", "12", "--resistance", "4", "--json"]) == 0
+    assert _json_line(capsys) == {"command": "ohm", "result": {"current_A": 3.0}}
+
+
+def test_json_output_keeps_full_precision(capsys):
+    assert main(["ohm", "--voltage", "10", "--resistance", "3", "--json"]) == 0
+    payload = _json_line(capsys)
+    # 文本输出保留 4 位有效数字，JSON 不走 _fmt
+    assert payload["result"]["current_A"] == pytest.approx(10 / 3, rel=0, abs=1e-12)
+    assert str(payload["result"]["current_A"]).startswith("3.3333333333333335")
+
+
+def test_json_covers_every_subcommand(capsys):
+    cases = [
+        (["free-fall", "--height", "4.9"], {"time_s", "speed_mps"}),
+        (["uniform", "--v0", "1", "--a", "2", "--t", "3"], {"velocity_mps", "displacement_m"}),
+        (["projectile", "--v0", "10", "--angle", "45"], {"range_m", "height_m", "flight_time_s"}),
+        (["power", "--voltage", "12", "--resistance", "4"], {"power_W"}),
+        (["resistors", "6", "3"], {"resistance_ohm"}),
+        (["coulomb", "--q1", "1e-6", "--q2", "1e-6", "--distance", "1"], {"force_N"}),
+        (["efield", "--charge", "2e-6", "--distance", "0.5"], {"field_N_per_C"}),
+        (["capacitor", "--area", "0.01", "--distance", "0.001"], {"capacitance_F"}),
+        (["ke", "--mass", "2", "--velocity", "3"], {"energy_J"}),
+        (["pe", "--mass", "2", "--height", "3"], {"energy_J"}),
+        (["collision", "--m1", "1", "--v1", "4", "--m2", "1", "--v2", "0"], {"v1_after_mps", "v2_after_mps"}),
+        (
+            ["collision", "--m1", "1", "--v1", "4", "--m2", "1", "--v2", "0", "--type", "inelastic"],
+            {"velocity_mps", "energy_lost_J"},
+        ),
+    ]
+    for argv, keys in cases:
+        assert main([*argv, "--json"]) == 0
+        payload = _json_line(capsys)
+        assert payload["command"] == argv[0]
+        assert set(payload["result"]) == keys
+
+
+def test_text_output_is_unchanged_without_the_flag(capsys):
+    assert main(["ohm", "--voltage", "12", "--resistance", "4"]) == 0
+    assert capsys.readouterr().out == "电流 I = 3 A\n"
