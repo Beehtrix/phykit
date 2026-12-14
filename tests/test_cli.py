@@ -32,3 +32,19 @@ def test_collision_cli(capsys):
 def test_missing_required_argument_exits():
     with pytest.raises(SystemExit):
         main(["ohm", "--voltage", "12"])
+
+
+def test_coulomb_cli(capsys):
+    assert main(["coulomb", "--q1", "1e-6", "--q2", "1e-6", "--distance", "1"]) == 0
+    assert "F = 0.00899 N" in capsys.readouterr().out
+
+
+def test_efield_cli(capsys):
+    assert main(["efield", "--charge", "2e-6", "--distance", "0.5"]) == 0
+    assert "E =" in capsys.readouterr().out
+
+
+def test_capacitor_cli(capsys):
+    code = main(["capacitor", "--area", "0.01", "--distance", "0.001", "--epsilon-r", "4"])
+    assert code == 0
+    assert "C =" in capsys.readouterr().out

@@ -5,10 +5,11 @@
 - :mod:`phykit.kinematics` 匀变速直线运动、自由落体、抛体
 - :mod:`phykit.circuits`   欧姆定律、电功率、串并联、焦耳定律
 - :mod:`phykit.energy`     动能、势能、动量、碰撞
+- :mod:`phykit.electromagnetism` 库仑定律、电场强度、电势、电容
 """
 
-from . import circuits, energy, kinematics
+from . import circuits, electromagnetism, energy, kinematics
 from .kinematics import G
 
-__all__ = ["kinematics", "circuits", "energy", "G"]
-__version__ = "0.1.0"
+__all__ = ["kinematics", "circuits", "energy", "electromagnetism", "G"]
+__version__ = "0.2.0"

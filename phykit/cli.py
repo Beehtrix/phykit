@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import circuits, energy, kinematics
+from . import circuits, electromagnetism, energy, kinematics
 
 
 def _fmt(value: float, unit: str = "") -> str:
@@ -42,6 +42,20 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("resistors", help="串/并联等效电阻")
     p.add_argument("--mode", choices=["series", "parallel"], default="series")
     p.add_argument("values", type=float, nargs="+", help="各电阻阻值 (Ω)")
+
+    p = sub.add_parser("coulomb", help="库仑定律 F = k·|q1·q2|/r²")
+    p.add_argument("--q1", type=float, required=True, help="电荷 1 电荷量 q1 (C)")
+    p.add_argument("--q2", type=float, required=True, help="电荷 2 电荷量 q2 (C)")
+    p.add_argument("--distance", type=float, required=True, help="两电荷间距 r (m)")
+
+    p = sub.add_parser("efield", help="点电荷电场强度 E = k·q/r²")
+    p.add_argument("--charge", type=float, required=True, help="电荷量 q (C)")
+    p.add_argument("--distance", type=float, required=True, help="到电荷的距离 r (m)")
+
+    p = sub.add_parser("capacitor", help="平行板电容器电容 C = ε0·εr·S/d")
+    p.add_argument("--area", type=float, required=True, help="极板面积 S (m^2)")
+    p.add_argument("--distance", type=float, required=True, help="板间距 d (m)")
+    p.add_argument("--epsilon-r", type=float, default=1.0, help="相对介电常数 εr（默认 1）")
 
     p = sub.add_parser("ke", help="动能 Ek = ½mv²")
     p.add_argument("--mass", type=float, required=True, help="质量 m (kg)")
@@ -89,6 +103,21 @@ def main(argv: list[str] | None = None) -> int:
             print("串联等效电阻 R =", _fmt(circuits.series_resistance(*args.values), "Ω"))
         else:
             print("并联等效电阻 R =", _fmt(circuits.parallel_resistance(*args.values), "Ω"))
+    elif cmd == "coulomb":
+        print(
+            "库仑力 F =",
+            _fmt(electromagnetism.coulomb_force(args.q1, args.q2, args.distance), "N"),
+        )
+    elif cmd == "efield":
+        print(
+            "电场强度 E =",
+            _fmt(electromagnetism.electric_field_point_charge(args.charge, args.distance), "N/C"),
+        )
+    elif cmd == "capacitor":
+        c = electromagnetism.parallel_plate_capacitance(
+            args.area, args.distance, args.epsilon_r
+        )
+        print("电容 C =", _fmt(c, "F"))
     elif cmd == "ke":
         print("动能 Ek =", _fmt(energy.kinetic_energy(args.mass, args.velocity), "J"))
     elif cmd == "pe":
