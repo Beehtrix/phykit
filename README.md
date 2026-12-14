@@ -21,7 +21,7 @@ again and again in high-school physics: kinematics, circuits and energy.
 pip install -e .
 ```
 
-需要 Python 3.9 及以上。
+需要 Python 3.10 及以上。
 
 ## 用作库 / Library
 

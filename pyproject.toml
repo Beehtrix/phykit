@@ -7,7 +7,7 @@ name = "phykit"
 version = "0.1.0"
 description = "高中物理常用计算工具箱：运动学、电路、能量与动量（零依赖）"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "phykit contributors" }]
 keywords = ["physics", "education", "kinematics", "circuits", "high-school"]
