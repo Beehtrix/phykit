@@ -1,6 +1,6 @@
 # phykit
 
-高中物理常用计算工具箱（零依赖 Python 库 + 命令行）。
+高中物理常用计算工具箱（零依赖 Python 库 + 命令行 + SVG 可视化）。
 
 A tiny, dependency-free Python toolkit for the calculations that show up
 again and again in high-school physics: kinematics, circuits and energy.
@@ -49,6 +49,42 @@ python -m phykit efield --charge 2e-6 --distance 0.5
 python -m phykit capacitor --area 0.01 --distance 0.001 --epsilon-r 4
 ```
 
+## 可视化 / Plots
+
+`phykit.plot` 用纯标准库把物理过程画成 SVG 图，不需要 matplotlib，
+生成的 `.svg` 文件双击就能在浏览器里打开。
+
+```python
+from phykit import plot
+
+plot.velocity_time_svg(v0=0, a=2, t=5)          # v-t 图
+plot.displacement_time_svg(v0=3, a=-1, t=4)     # x-t 图
+plot.projectile_svg(v0=20, theta_deg=30)        # 斜抛轨迹（标出最高点）
+plot.sine_wave_svg(amplitude=2, frequency=0.5)   # 简谐振动 / 正弦交流电
+plot.capacitor_discharge_svg(u0=10, resistance=1000, capacitance=1e-3)  # 电容放电
+
+plot.write_svg("vt.svg", plot.velocity_time_svg(0, 2, 5))
+```
+
+命令行同样可以出图：
+
+```bash
+python -m phykit plot --kind vt --v0 0 --a 2 --t 5 --out vt.svg
+python -m phykit plot --kind xt --v0 3 --a -1 --t 4 --out xt.svg
+python -m phykit plot --kind projectile --v0 20 --angle 30 --out projectile.svg
+python -m phykit plot --kind sine --amplitude 2 --frequency 0.5 --out sine.svg
+python -m phykit plot --kind discharge --u0 10 --resistance 1000 --capacitance 0.001 --out rc.svg
+```
+
+不加 `--out` 时 SVG 文本直接打印到标准输出；`--width` / `--height` 可调画布尺寸。
+
+`examples/` 目录里的图就是用上面这些函数生成的：
+
+| v-t 图 | 斜抛轨迹 |
+| --- | --- |
+| ![v-t 图](examples/vt.svg) | ![斜抛轨迹](examples/projectile.svg) |
+| ![正弦图像](examples/sine.svg) | ![电容放电](examples/rc_discharge.svg) |
+
 ## 模块 / Modules
 
 | 模块 | 内容 |
@@ -57,6 +93,7 @@ python -m phykit capacitor --area 0.01 --distance 0.001 --epsilon-r 4
 | `phykit.circuits` | 欧姆定律、电功率、串并联等效电阻、焦耳定律 |
 | `phykit.energy` | 动能、重力势能、弹性势能、动量、弹性/完全非弹性碰撞 |
 | `phykit.electromagnetism` | 库仑定律、点电荷电场强度与电势、电场力做功、电容与电容器储能 |
+| `phykit.plot` | v-t 图、x-t 图、斜抛轨迹、正弦图像、电容放电曲线（纯标准库 SVG） |
 
 ## 测试 / Tests
 

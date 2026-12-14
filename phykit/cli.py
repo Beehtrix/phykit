@@ -5,11 +5,18 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import circuits, electromagnetism, energy, kinematics
+from . import circuits, electromagnetism, energy, kinematics, plot
 
 
 def _fmt(value: float, unit: str = "") -> str:
     return f"{value:.4g}{(' ' + unit) if unit else ''}"
+
+
+def _require(args: argparse.Namespace, names: list[str]) -> None:
+    """检查当前子命令所需的参数是否都已给出，缺失则抛 ``ValueError``。"""
+    for name in names:
+        if getattr(args, name, None) is None:
+            raise ValueError(f"缺少参数 --{name}")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -77,6 +84,27 @@ def build_parser() -> argparse.ArgumentParser:
         help="弹性碰撞 / 完全非弹性碰撞",
     )
 
+    p = sub.add_parser("plot", help="把物理过程画成 SVG 图")
+    p.add_argument(
+        "--kind",
+        choices=["vt", "xt", "projectile", "sine", "discharge"],
+        required=True,
+        help="图类型：vt 速度-时间，xt 位移-时间，projectile 斜抛轨迹，sine 正弦图像，discharge 电容放电",
+    )
+    p.add_argument("--v0", type=float, help="初速度 v0 (m/s)，vt/xt/projectile 用")
+    p.add_argument("--a", type=float, help="加速度 a (m/s^2)，vt/xt 用")
+    p.add_argument("--t", type=float, help="时间范围 t (s)，vt/xt 用")
+    p.add_argument("--angle", type=float, help="抛射角 θ (度)，projectile 用")
+    p.add_argument("--amplitude", type=float, help="振幅 A，sine 用")
+    p.add_argument("--frequency", type=float, help="频率 f (Hz)，sine 用")
+    p.add_argument("--phase", type=float, default=0.0, help="初相位 φ (度)，sine 用")
+    p.add_argument("--u0", type=float, help="初始电压 U0 (V)，discharge 用")
+    p.add_argument("--resistance", type=float, help="放电电阻 R (Ω)，discharge 用")
+    p.add_argument("--capacitance", type=float, help="电容 C (F)，discharge 用")
+    p.add_argument("--width", type=int, default=plot.DEFAULT_WIDTH, help="画布宽度（像素）")
+    p.add_argument("--height", type=int, default=plot.DEFAULT_HEIGHT, help="画布高度（像素）")
+    p.add_argument("--out", help="输出 SVG 文件路径，省略则打印到标准输出")
+
     return parser
 
 
@@ -132,6 +160,49 @@ def main(argv: list[str] | None = None) -> int:
             lost = energy.energy_lost_in_inelastic_collision(args.m1, args.v1, args.m2, args.v2)
             print("共同速度 v =", _fmt(v, "m/s"))
             print("损失机械能 ΔE =", _fmt(lost, "J"))
+    elif cmd == "plot":
+        kind = args.kind
+        try:
+            if kind == "vt":
+                _require(args, ["v0", "a", "t"])
+                svg = plot.velocity_time_svg(
+                    args.v0, args.a, args.t, width=args.width, height=args.height
+                )
+            elif kind == "xt":
+                _require(args, ["v0", "a", "t"])
+                svg = plot.displacement_time_svg(
+                    args.v0, args.a, args.t, width=args.width, height=args.height
+                )
+            elif kind == "projectile":
+                _require(args, ["v0", "angle"])
+                svg = plot.projectile_svg(
+                    args.v0, args.angle, width=args.width, height=args.height
+                )
+            elif kind == "sine":
+                _require(args, ["amplitude", "frequency"])
+                svg = plot.sine_wave_svg(
+                    args.amplitude,
+                    args.frequency,
+                    phase_deg=args.phase,
+                    width=args.width,
+                    height=args.height,
+                )
+            else:  # discharge
+                _require(args, ["u0", "resistance", "capacitance"])
+                svg = plot.capacitor_discharge_svg(
+                    args.u0,
+                    args.resistance,
+                    args.capacitance,
+                    width=args.width,
+                    height=args.height,
+                )
+        except ValueError as exc:
+            print(f"参数错误：{exc}", file=sys.stderr)
+            return 2
+        if args.out:
+            print("已写入", plot.write_svg(args.out, svg))
+        else:
+            print(svg)
     else:  # pragma: no cover - argparse 已保证子命令有效
         print(f"未知子命令：{cmd}", file=sys.stderr)
         return 2

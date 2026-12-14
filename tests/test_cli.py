@@ -48,3 +48,29 @@ def test_capacitor_cli(capsys):
     code = main(["capacitor", "--area", "0.01", "--distance", "0.001", "--epsilon-r", "4"])
     assert code == 0
     assert "C =" in capsys.readouterr().out
+
+
+def test_plot_cli_writes_file(tmp_path, capsys):
+    out = tmp_path / "vt.svg"
+    code = main(
+        ["plot", "--kind", "vt", "--v0", "0", "--a", "2", "--t", "5", "--out", str(out)]
+    )
+    assert code == 0
+    assert out.exists()
+    assert out.read_text(encoding="utf-8").startswith("<svg")
+    assert "已写入" in capsys.readouterr().out
+
+
+def test_plot_cli_prints_svg(capsys):
+    assert main(["plot", "--kind", "sine", "--amplitude", "2", "--frequency", "1"]) == 0
+    assert "<svg" in capsys.readouterr().out
+
+
+def test_plot_cli_missing_argument(capsys):
+    assert main(["plot", "--kind", "vt", "--v0", "0"]) == 2
+    assert "缺少参数" in capsys.readouterr().err
+
+
+def test_plot_cli_invalid_value(capsys):
+    assert main(["plot", "--kind", "projectile", "--v0", "20", "--angle", "120"]) == 2
+    assert "参数错误" in capsys.readouterr().err
