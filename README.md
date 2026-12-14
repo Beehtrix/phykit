@@ -26,13 +26,15 @@ pip install -e .
 ## 用作库 / Library
 
 ```python
-from phykit import kinematics, circuits, energy, electromagnetism
+from phykit import kinematics, circuits, energy, electromagnetism, magnetism
 
 kinematics.displacement(v0=0, a=2.0, t=3.0)        # 9.0 m
 kinematics.projectile_range(v0=20, theta_deg=45)   # 40.82 m
 circuits.parallel_resistance(6, 3)                  # 2.0 Ω
 energy.kinetic_energy(2.0, 3.0)                    # 9.0 J
 electromagnetism.coulomb_force(1e-6, 1e-6, 1.0)    # 8.99e-3 N
+magnetism.ampere_force(0.5, 2.0, 0.3)              # 0.3 N
+magnetism.faraday_emf(100, 0.02, 0.1)              # 20.0 V
 ```
 
 ## 命令行 / CLI
@@ -47,6 +49,9 @@ python -m phykit collision --m1 2 --v1 3 --m2 1 --v2 0
 python -m phykit coulomb --q1 1e-6 --q2 1e-6 --distance 1
 python -m phykit efield --charge 2e-6 --distance 0.5
 python -m phykit capacitor --area 0.01 --distance 0.001 --epsilon-r 4
+python -m phykit ampere --b 0.5 --current 2 --length 0.3
+python -m phykit lorentz --charge 1.6e-19 --velocity 1e6 --b 0.5
+python -m phykit faraday --turns 100 --delta-flux 0.02 --delta-t 0.1
 ```
 
 ## 可视化 / Plots
@@ -93,6 +98,7 @@ python -m phykit plot --kind discharge --u0 10 --resistance 1000 --capacitance 0
 | `phykit.circuits` | 欧姆定律、电功率、串并联等效电阻、焦耳定律 |
 | `phykit.energy` | 动能、重力势能、弹性势能、动量、弹性/完全非弹性碰撞 |
 | `phykit.electromagnetism` | 库仑定律、点电荷电场强度与电势、电场力做功、电容与电容器储能 |
+| `phykit.magnetism` | 安培力、洛伦兹力、磁场中圆周运动半径与周期、磁通量、法拉第定律、切割磁感线电动势 |
 | `phykit.plot` | v-t 图、x-t 图、斜抛轨迹、正弦图像、电容放电曲线（纯标准库 SVG） |
 
 ## 测试 / Tests

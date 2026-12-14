@@ -74,3 +74,20 @@ def test_plot_cli_missing_argument(capsys):
 def test_plot_cli_invalid_value(capsys):
     assert main(["plot", "--kind", "projectile", "--v0", "20", "--angle", "120"]) == 2
     assert "参数错误" in capsys.readouterr().err
+
+
+def test_ampere_cli(capsys):
+    assert main(["ampere", "--b", "0.5", "--current", "2", "--length", "0.3"]) == 0
+    assert "F = 0.3 N" in capsys.readouterr().out
+
+
+def test_lorentz_cli(capsys):
+    code = main(["lorentz", "--charge", "1.6e-19", "--velocity", "1e6", "--b", "0.5"])
+    assert code == 0
+    assert "F = 8e-14 N" in capsys.readouterr().out
+
+
+def test_faraday_cli(capsys):
+    code = main(["faraday", "--turns", "100", "--delta-flux", "0.02", "--delta-t", "0.1"])
+    assert code == 0
+    assert "E = 20 V" in capsys.readouterr().out

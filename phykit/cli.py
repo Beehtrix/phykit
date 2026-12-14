@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import circuits, electromagnetism, energy, kinematics, plot
+from . import circuits, electromagnetism, energy, kinematics, magnetism, plot
 
 
 def _fmt(value: float, unit: str = "") -> str:
@@ -22,7 +22,7 @@ def _require(args: argparse.Namespace, names: list[str]) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="phykit",
-        description="高中物理常用计算工具箱（运动学 / 电路 / 能量与动量）",
+        description="高中物理常用计算工具箱（运动学 / 电路 / 能量与动量 / 静电场 / 磁场 / 可视化）",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -83,6 +83,23 @@ def build_parser() -> argparse.ArgumentParser:
         default="elastic",
         help="弹性碰撞 / 完全非弹性碰撞",
     )
+
+    p = sub.add_parser("ampere", help="安培力 F = B·I·L·sinθ")
+    p.add_argument("--b", type=float, required=True, help="磁感应强度 B (T)")
+    p.add_argument("--current", type=float, required=True, help="电流 I (A)")
+    p.add_argument("--length", type=float, required=True, help="导线有效长度 L (m)")
+    p.add_argument("--theta", type=float, default=90.0, help="电流与磁场夹角 θ (度，默认 90)")
+
+    p = sub.add_parser("lorentz", help="洛伦兹力 F = |q|·v·B·sinθ")
+    p.add_argument("--charge", type=float, required=True, help="电荷量 q (C)")
+    p.add_argument("--velocity", type=float, required=True, help="速度 v (m/s)")
+    p.add_argument("--b", type=float, required=True, help="磁感应强度 B (T)")
+    p.add_argument("--theta", type=float, default=90.0, help="速度与磁场夹角 θ (度，默认 90)")
+
+    p = sub.add_parser("faraday", help="法拉第电磁感应定律 E = n·|ΔΦ|/Δt")
+    p.add_argument("--turns", type=int, required=True, help="线圈匝数 n")
+    p.add_argument("--delta-flux", type=float, required=True, help="磁通量变化量 ΔΦ (Wb)")
+    p.add_argument("--delta-t", type=float, required=True, help="变化所用时间 Δt (s)")
 
     p = sub.add_parser("plot", help="把物理过程画成 SVG 图")
     p.add_argument(
@@ -160,6 +177,24 @@ def main(argv: list[str] | None = None) -> int:
             lost = energy.energy_lost_in_inelastic_collision(args.m1, args.v1, args.m2, args.v2)
             print("共同速度 v =", _fmt(v, "m/s"))
             print("损失机械能 ΔE =", _fmt(lost, "J"))
+    elif cmd == "ampere":
+        print(
+            "安培力 F =",
+            _fmt(
+                magnetism.ampere_force(args.b, args.current, args.length, args.theta),
+                "N",
+            ),
+        )
+    elif cmd == "lorentz":
+        print(
+            "洛伦兹力 F =",
+            _fmt(magnetism.lorentz_force(args.charge, args.velocity, args.b, args.theta), "N"),
+        )
+    elif cmd == "faraday":
+        print(
+            "感应电动势 E =",
+            _fmt(magnetism.faraday_emf(args.turns, args.delta_flux, args.delta_t), "V"),
+        )
     elif cmd == "plot":
         kind = args.kind
         try:
