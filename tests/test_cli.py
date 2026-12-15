@@ -76,6 +76,44 @@ def test_plot_cli_missing_argument(capsys):
 def test_plot_cli_invalid_value(capsys):
     assert main(["plot", "--kind", "projectile", "--v0", "20", "--angle", "120"]) == 2
     assert "参数错误" in capsys.readouterr().err
+
+
+def test_ampere_cli(capsys):
+    assert main(["ampere", "--b", "0.5", "--current", "2", "--length", "0.3"]) == 0
+    assert "F = 0.3 N" in capsys.readouterr().out
+
+
+def test_lorentz_cli(capsys):
+    code = main(["lorentz", "--charge", "1.6e-19", "--velocity", "1e6", "--b", "0.5"])
+    assert code == 0
+    assert "F = 8e-14 N" in capsys.readouterr().out
+
+
+def test_faraday_cli(capsys):
+    code = main(["faraday", "--turns", "100", "--delta-flux", "0.02", "--delta-t", "0.1"])
+    assert code == 0
+    assert "E = 20 V" in capsys.readouterr().out
+
+
+def test_boyle_cli(capsys):
+    code = main(["boyle", "--p1", "1e5", "--v1", "2", "--v2", "1"])
+    assert code == 0
+    assert "p2 = 2e+05 Pa" in capsys.readouterr().out
+
+
+def test_ideal_gas_cli(capsys):
+    code = main(
+        ["ideal-gas", "--pressure", "101325", "--volume", "0.0224", "--temperature", "273.15"]
+    )
+    assert code == 0
+    assert "n = 0.9994 mol" in capsys.readouterr().out
+
+
+def test_ideal_gas_cli_missing_argument():
+    with pytest.raises(SystemExit):
+        main(["ideal-gas", "--pressure", "101325"])
+
+
 def _json_line(capsys):
     out = capsys.readouterr().out
     return json.loads(out)
@@ -117,6 +155,14 @@ def test_json_covers_every_subcommand(capsys):
         (
             ["collision", "--m1", "1", "--v1", "4", "--m2", "1", "--v2", "0", "--type", "inelastic"],
             {"velocity_mps", "energy_lost_J"},
+        ),
+        (["ampere", "--b", "0.5", "--current", "2", "--length", "0.3"], {"force_N"}),
+        (["lorentz", "--charge", "1.6e-19", "--velocity", "1e6", "--b", "0.5"], {"force_N"}),
+        (["faraday", "--turns", "100", "--delta-flux", "0.02", "--delta-t", "0.1"], {"emf_V"}),
+        (["boyle", "--p1", "1e5", "--v1", "2", "--v2", "1"], {"pressure_Pa"}),
+        (
+            ["ideal-gas", "--pressure", "101325", "--volume", "0.0224", "--temperature", "273.15"],
+            {"amount_mol"},
         ),
     ]
     for argv, keys in cases:

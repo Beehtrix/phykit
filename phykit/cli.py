@@ -6,7 +6,7 @@ import argparse
 import json
 import sys
 
-from . import circuits, electromagnetism, energy, kinematics, plot
+from . import circuits, electromagnetism, energy, gas, kinematics, magnetism, plot
 
 
 def _fmt(value: float, unit: str = "") -> str:
@@ -23,7 +23,7 @@ def _require(args: argparse.Namespace, names: list[str]) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="phykit",
-        description="高中物理常用计算工具箱（运动学 / 电路 / 能量与动量）",
+        description="高中物理常用计算工具箱（运动学 / 电路 / 能量与动量 / 静电场 / 磁场 / 气体 / 可视化）",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -84,12 +84,33 @@ def build_parser() -> argparse.ArgumentParser:
         default="elastic",
         help="弹性碰撞 / 完全非弹性碰撞",
     )
-    for action in sub.choices.values():
-        action.add_argument(
-            "--json",
-            action="store_true",
-            help="只输出一行 JSON（英文键名，带单位后缀，保留原始精度）",
-        )
+
+    p = sub.add_parser("ampere", help="安培力 F = B·I·L·sinθ")
+    p.add_argument("--b", type=float, required=True, help="磁感应强度 B (T)")
+    p.add_argument("--current", type=float, required=True, help="电流 I (A)")
+    p.add_argument("--length", type=float, required=True, help="导线有效长度 L (m)")
+    p.add_argument("--theta", type=float, default=90.0, help="电流与磁场夹角 θ (度，默认 90)")
+
+    p = sub.add_parser("lorentz", help="洛伦兹力 F = |q|·v·B·sinθ")
+    p.add_argument("--charge", type=float, required=True, help="电荷量 q (C)")
+    p.add_argument("--velocity", type=float, required=True, help="速度 v (m/s)")
+    p.add_argument("--b", type=float, required=True, help="磁感应强度 B (T)")
+    p.add_argument("--theta", type=float, default=90.0, help="速度与磁场夹角 θ (度，默认 90)")
+
+    p = sub.add_parser("faraday", help="法拉第电磁感应定律 E = n·|ΔΦ|/Δt")
+    p.add_argument("--turns", type=int, required=True, help="线圈匝数 n")
+    p.add_argument("--delta-flux", type=float, required=True, help="磁通量变化量 ΔΦ (Wb)")
+    p.add_argument("--delta-t", type=float, required=True, help="变化所用时间 Δt (s)")
+
+    p = sub.add_parser("boyle", help="玻意耳定律（等温）：p1·V1 = p2·V2")
+    p.add_argument("--p1", type=float, required=True, help="初态压强 p1 (Pa)")
+    p.add_argument("--v1", type=float, required=True, help="初态体积 V1 (m^3)")
+    p.add_argument("--v2", type=float, required=True, help="末态体积 V2 (m^3)")
+
+    p = sub.add_parser("ideal-gas", help="理想气体状态方程：求物质的量 n = pV/(RT)")
+    p.add_argument("--pressure", type=float, required=True, help="压强 p (Pa)")
+    p.add_argument("--volume", type=float, required=True, help="体积 V (m^3)")
+    p.add_argument("--temperature", type=float, required=True, help="温度 T (K，开尔文)")
 
     p = sub.add_parser("plot", help="把物理过程画成 SVG 图")
     p.add_argument(
@@ -111,17 +132,20 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--width", type=int, default=plot.DEFAULT_WIDTH, help="画布宽度（像素）")
     p.add_argument("--height", type=int, default=plot.DEFAULT_HEIGHT, help="画布高度（像素）")
     p.add_argument("--out", help="输出 SVG 文件路径，省略则打印到标准输出")
-    p.add_argument(
-        "--json",
-        action="store_true",
-        help="只输出一行 JSON（英文键名，带单位后缀，保留原始精度）",
-    )
+
+    # 每个子命令都支持 --json：只输出一行 JSON，键名为英文并带单位后缀
+    for action in sub.choices.values():
+        action.add_argument(
+            "--json",
+            action="store_true",
+            help="只输出一行 JSON（英文键名，带单位后缀，保留原始精度）",
+        )
 
     return parser
 
 
 def _plot_svg(args: argparse.Namespace) -> str:
-    """The SVG text the plot subcommand draws."""
+    """按 ``--kind`` 画出对应的 SVG 文本。"""
     if args.kind == "vt":
         _require(args, ["v0", "a", "t"])
         return plot.velocity_time_svg(
@@ -157,7 +181,7 @@ def _plot_svg(args: argparse.Namespace) -> str:
 
 
 def _results(cmd: str, args: argparse.Namespace) -> dict[str, float]:
-    """The numbers a subcommand computes, keyed in English with a unit suffix."""
+    """子命令算出的数值，键名为英文并带单位后缀。"""
     if cmd == "free-fall":
         return {
             "time_s": kinematics.free_fall_time(args.height),
@@ -204,18 +228,39 @@ def _results(cmd: str, args: argparse.Namespace) -> dict[str, float]:
         return {
             "energy_J": energy.gravitational_potential_energy(args.mass, args.height)
         }
-    if args.type == "elastic":
-        v1, v2 = energy.elastic_collision_1d(args.m1, args.v1, args.m2, args.v2)
-        return {"v1_after_mps": v1, "v2_after_mps": v2}
-    return {
-        "velocity_mps": energy.inelastic_collision_1d(args.m1, args.v1, args.m2, args.v2),
-        "energy_lost_J": energy.energy_lost_in_inelastic_collision(
-            args.m1, args.v1, args.m2, args.v2
-        ),
-    }
+    if cmd == "ampere":
+        return {
+            "force_N": magnetism.ampere_force(args.b, args.current, args.length, args.theta)
+        }
+    if cmd == "lorentz":
+        return {
+            "force_N": magnetism.lorentz_force(args.charge, args.velocity, args.b, args.theta)
+        }
+    if cmd == "faraday":
+        return {
+            "emf_V": magnetism.faraday_emf(args.turns, args.delta_flux, args.delta_t)
+        }
+    if cmd == "boyle":
+        return {"pressure_Pa": gas.boyle_pressure(args.p1, args.v1, args.v2)}
+    if cmd == "ideal-gas":
+        return {
+            "amount_mol": gas.ideal_gas_moles(args.pressure, args.volume, args.temperature)
+        }
+    if cmd == "collision":
+        if args.type == "elastic":
+            v1, v2 = energy.elastic_collision_1d(args.m1, args.v1, args.m2, args.v2)
+            return {"v1_after_mps": v1, "v2_after_mps": v2}
+        return {
+            "velocity_mps": energy.inelastic_collision_1d(args.m1, args.v1, args.m2, args.v2),
+            "energy_lost_J": energy.energy_lost_in_inelastic_collision(
+                args.m1, args.v1, args.m2, args.v2
+            ),
+        }
+    raise ValueError(f"未知子命令：{cmd}")  # pragma: no cover - argparse 已保证子命令有效
 
 
 def _print_text(cmd: str, args: argparse.Namespace, values: dict[str, float]) -> None:
+    """按原来的中文格式打印结果（4 位有效数字）。"""
     if cmd == "free-fall":
         print("落地时间 t =", _fmt(values["time_s"], "s"))
         print("落地速度 v =", _fmt(values["speed_mps"], "m/s"))
@@ -243,6 +288,16 @@ def _print_text(cmd: str, args: argparse.Namespace, values: dict[str, float]) ->
         print("动能 Ek =", _fmt(values["energy_J"], "J"))
     elif cmd == "pe":
         print("重力势能 Ep =", _fmt(values["energy_J"], "J"))
+    elif cmd == "ampere":
+        print("安培力 F =", _fmt(values["force_N"], "N"))
+    elif cmd == "lorentz":
+        print("洛伦兹力 F =", _fmt(values["force_N"], "N"))
+    elif cmd == "faraday":
+        print("感应电动势 E =", _fmt(values["emf_V"], "V"))
+    elif cmd == "boyle":
+        print("末态压强 p2 =", _fmt(values["pressure_Pa"], "Pa"))
+    elif cmd == "ideal-gas":
+        print("物质的量 n =", _fmt(values["amount_mol"], "mol"))
     elif args.type == "elastic":
         print("碰后 v1' =", _fmt(values["v1_after_mps"], "m/s"))
         print("碰后 v2' =", _fmt(values["v2_after_mps"], "m/s"))
@@ -271,13 +326,18 @@ def main(argv: list[str] | None = None) -> int:
             print(svg)
         return 0
 
-    values = _results(cmd, args)
+    try:
+        values = _results(cmd, args)
+    except ValueError as exc:
+        print(f"参数错误：{exc}", file=sys.stderr)
+        return 2
     if args.json:
         # 一行 JSON，浮点数原样保留，供脚本直接解析
         print(json.dumps({"command": cmd, "result": values}, ensure_ascii=False))
     else:
         _print_text(cmd, args, values)
     return 0
+
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(main())

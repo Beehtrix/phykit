@@ -6,11 +6,22 @@
 - :mod:`phykit.circuits`   欧姆定律、电功率、串并联、焦耳定律
 - :mod:`phykit.energy`     动能、势能、动量、碰撞
 - :mod:`phykit.electromagnetism` 库仑定律、电场强度、电势、电容
+- :mod:`phykit.magnetism`  安培力、洛伦兹力、回旋半径与周期、磁通量、法拉第定律
+- :mod:`phykit.gas`        气体实验定律、理想气体状态方程、克拉珀龙方程
 - :mod:`phykit.plot`       把物理过程画成 SVG 图（v-t、x-t、抛体轨迹、正弦图像、电容放电）
 """
 
-from . import circuits, electromagnetism, energy, kinematics, plot
+from . import circuits, electromagnetism, energy, gas, kinematics, magnetism, plot
 from .kinematics import G
 
-__all__ = ["kinematics", "circuits", "energy", "electromagnetism", "plot", "G"]
-__version__ = "0.3.0"
+__all__ = [
+    "kinematics",
+    "circuits",
+    "energy",
+    "electromagnetism",
+    "magnetism",
+    "gas",
+    "plot",
+    "G",
+]
+__version__ = "0.5.0"
