@@ -91,3 +91,22 @@ def test_faraday_cli(capsys):
     code = main(["faraday", "--turns", "100", "--delta-flux", "0.02", "--delta-t", "0.1"])
     assert code == 0
     assert "E = 20 V" in capsys.readouterr().out
+
+
+def test_boyle_cli(capsys):
+    code = main(["boyle", "--p1", "1e5", "--v1", "2", "--v2", "1"])
+    assert code == 0
+    assert "p2 = 2e+05 Pa" in capsys.readouterr().out
+
+
+def test_ideal_gas_cli(capsys):
+    code = main(
+        ["ideal-gas", "--pressure", "101325", "--volume", "0.0224", "--temperature", "273.15"]
+    )
+    assert code == 0
+    assert "n = 0.9994 mol" in capsys.readouterr().out
+
+
+def test_ideal_gas_cli_missing_argument():
+    with pytest.raises(SystemExit):
+        main(["ideal-gas", "--pressure", "101325"])

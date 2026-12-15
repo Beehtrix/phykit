@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from . import circuits, electromagnetism, energy, kinematics, magnetism, plot
+from . import circuits, electromagnetism, energy, gas, kinematics, magnetism, plot
 
 
 def _fmt(value: float, unit: str = "") -> str:
@@ -22,7 +22,7 @@ def _require(args: argparse.Namespace, names: list[str]) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="phykit",
-        description="高中物理常用计算工具箱（运动学 / 电路 / 能量与动量 / 静电场 / 磁场 / 可视化）",
+        description="高中物理常用计算工具箱（运动学 / 电路 / 能量与动量 / 静电场 / 磁场 / 气体 / 可视化）",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -100,6 +100,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--turns", type=int, required=True, help="线圈匝数 n")
     p.add_argument("--delta-flux", type=float, required=True, help="磁通量变化量 ΔΦ (Wb)")
     p.add_argument("--delta-t", type=float, required=True, help="变化所用时间 Δt (s)")
+
+    p = sub.add_parser("boyle", help="玻意耳定律（等温）：p1·V1 = p2·V2")
+    p.add_argument("--p1", type=float, required=True, help="初态压强 p1 (Pa)")
+    p.add_argument("--v1", type=float, required=True, help="初态体积 V1 (m^3)")
+    p.add_argument("--v2", type=float, required=True, help="末态体积 V2 (m^3)")
+
+    p = sub.add_parser("ideal-gas", help="理想气体状态方程：求物质的量 n = pV/(RT)")
+    p.add_argument("--pressure", type=float, required=True, help="压强 p (Pa)")
+    p.add_argument("--volume", type=float, required=True, help="体积 V (m^3)")
+    p.add_argument("--temperature", type=float, required=True, help="温度 T (K，开尔文)")
 
     p = sub.add_parser("plot", help="把物理过程画成 SVG 图")
     p.add_argument(
@@ -194,6 +204,13 @@ def main(argv: list[str] | None = None) -> int:
         print(
             "感应电动势 E =",
             _fmt(magnetism.faraday_emf(args.turns, args.delta_flux, args.delta_t), "V"),
+        )
+    elif cmd == "boyle":
+        print("末态压强 p2 =", _fmt(gas.boyle_pressure(args.p1, args.v1, args.v2), "Pa"))
+    elif cmd == "ideal-gas":
+        print(
+            "物质的量 n =",
+            _fmt(gas.ideal_gas_moles(args.pressure, args.volume, args.temperature), "mol"),
         )
     elif cmd == "plot":
         kind = args.kind
